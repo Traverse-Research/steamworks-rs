@@ -10,10 +10,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let out_dir = std::env::var("OUT_DIR").unwrap();
 
     // https://github.com/rust-lang/cargo/issues/9661
-    // Typically points to: $PROJECT/$TARGET_DIR/(x86_64-pc-windows-msvc/)$PROFILE/build/project-495fd7493ea5486b/out
+    // Points to $TARGET_DIR/(x86_64-pc-windows-msvc/)$PROFILE/build/steamworks-sys-495fd7493ea5486b/out,
+    // or $TARGET_DIR/(x86_64-pc-windows-msvc/)$PROFILE/build/steamworks-sys/495fd7493ea5486b/out
+    // with Cargo's newer build-dir layout. Copy next to the binaries in $PROFILE, the parent of `build`.
     // CARGO_(BUILD_)TARGET_DIR is only set by the `cargo` user, `cargo` itself **DOES NOT** set it
     // when the user passes --target-dir: https://doc.rust-lang.org/cargo/reference/config.html#buildtarget-dir
-    let target_dir = std::path::Path::new(&out_dir).join("../../..");
+    let target_dir = std::path::Path::new(&out_dir)
+        .ancestors()
+        .find(|dir| dir.file_name() == Some(std::ffi::OsStr::new("build")))
+        .and_then(std::path::Path::parent)
+        .expect("OUT_DIR is not inside a `build` directory");
 
     let sdk_src = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap())
         .join("lib")
